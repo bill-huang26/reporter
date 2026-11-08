@@ -792,6 +792,177 @@ test_that("docx21: Check content blanks.", {
 
 })
 
+test_that("docx21b: Check content blanks with report footnote and bigger title.", {
+  
+  if (dev == TRUE) {
+    
+    
+    library(ggplot2)
+    
+    fp <- file.path(base_path, "docx/test21b.docx")
+    
+    p <- ggplot(mtcars, aes(x=cyl, y=mpg)) + geom_point()
+    
+    plt <- create_plot(p, height = 4, width = 7, borders = c("all")) %>%
+      titles("Figure 1.0", "MTCARS Miles per Cylinder Plot", borders = "none",
+             font_size = 12, align = "left", blank_row = "none")
+      # footnotes("* Motor Trend, 1974", borders = "none", blank_row = "none")
+    
+    dat <- mtcars[1:5, ]
+    attr(dat[[2]], "label") <- "Cylin."
+    attr(dat[[2]], "width") <- 1
+    attr(dat[[2]], "justify") <- "center"
+    
+    tbl <- create_table(dat, borders = c("all"), first_row_blank = TRUE)  %>%
+      titles("Table 1.0", "My Nice Table", borders = c("none"),
+             width = "content", align = "left", blank_row = "none") %>%
+      footnotes("My footnote 1", "My footnote 2 Page [pg] of [tpg]",
+                borders = "none",
+                align = "left", width = "content", blank_row = "none") %>%
+      define(wt, width = .75, label = "Weight", align = "center",
+             label_align = "right")
+    
+    txt <- create_text(cnt, align = "left", width = 5, borders = c("all")) %>%
+      titles("Here is my first title", blank_row = "none", borders = "all",
+             align = "center", font_size = 14) %>%
+      footnotes("Here is a footnotey", blank_row = "none", borders = "all")
+    
+    rpt <- create_report(fp, output_type = "DOCX", font = "Times",
+                         font_size = 10, orientation = "portrait") %>%
+      set_margins(top = 1, bottom = 1) %>%
+      add_content(plt, align = "center", page_break = FALSE) %>%
+      add_content(tbl, align = "center", page_break = FALSE) %>%
+      add_content(txt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      add_content(plt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      add_content(tbl, align = "center", page_break = FALSE, blank_row = "none") %>%
+      add_content(txt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      page_header(c("Left1", "Left2"), "Right") %>%
+      page_footer("Page [pg] of [tpg]", "Center", "Right")|>
+      footnotes("* SESUG, 2026")
+    
+    res <- write_report(rpt)
+    
+    expect_equal(file.exists(fp), TRUE)
+    expect_equal(res$pages, 3)
+    
+  } else
+    expect_equal(TRUE, TRUE)
+  
+})
+
+test_that("docx21c: Check content blanks when first object has multiple pages.", {
+  
+  if (dev == TRUE) {
+    
+    
+    library(ggplot2)
+    
+    fp <- file.path(base_path, "docx/test21c.docx")
+    
+    p <- ggplot(mtcars, aes(x=cyl, y=mpg)) + geom_point()
+    
+    plt <- create_plot(p, height = 4, width = 7, borders = c("all")) %>%
+      titles("Figure 1.0", "MTCARS Miles per Cylinder Plot", borders = "none",
+             font_size = 12, align = "left", blank_row = "none") %>%
+      footnotes("* Motor Trend, 1974", borders = "none", blank_row = "none")
+    
+    dat <- mtcars
+    dat$subgroup <- c(rep("A",8), rep("B",8), rep("C", 8), rep("D", 8))
+    attr(dat[[2]], "label") <- "Cylin."
+    attr(dat[[2]], "width") <- 1
+    attr(dat[[2]], "justify") <- "center"
+    
+    tbl <- create_table(dat, borders = c("all"), first_row_blank = TRUE)  %>%
+      titles("Table 1.0", "My Nice Table", borders = c("none"),
+             width = "content", align = "left", blank_row = "none") %>%
+      define(wt, width = .75, label = "Weight", align = "center",
+             label_align = "right") |>
+      page_by(subgroup, label = "Subgroup: ") |>
+      define(subgroup, visible = F)
+    
+    txt <- create_text(cnt, align = "left", width = 5, borders = c("none")) %>%
+      titles("Here is my first title", blank_row = "none", borders = "all",
+             align = "center", font_size = 14) |> # Change to 14 for issue 458
+      footnotes("Here is a footnotey", blank_row = "none", borders = "all")
+    
+    rpt <- create_report(fp, output_type = "docx", font = "Times",
+                         font_size = 10, orientation = "portrait") %>%
+      set_margins(top = 1, bottom = 1) %>%
+      add_content(tbl, align = "center", page_break = FALSE) %>%
+      add_content(plt, align = "center", page_break = FALSE) %>%
+      add_content(txt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      page_header(c("Left1", "Left2"), "Right") %>%
+      page_footer("Page [pg] of [tpg]", "Center", "Right") |>
+      footnotes("* SESUG, 2026")
+
+    res <- write_report(rpt)
+    
+    expect_equal(file.exists(fp), TRUE)
+    # expect_equal(res$pages, 1)
+    
+  } else
+    expect_equal(TRUE, TRUE)
+  
+})
+
+test_that("docx21d: Check content blanks with report bigger footnote and title.", {
+  
+  if (dev == TRUE) {
+    
+    
+    library(ggplot2)
+    
+    fp <- file.path(base_path, "docx/test21d.docx")
+    
+    p <- ggplot(mtcars, aes(x=cyl, y=mpg)) + geom_point()
+    
+    plt <- create_plot(p, height = 4, width = 7, borders = c("all")) %>%
+      titles("Figure 1.0", "MTCARS Miles per Cylinder Plot", borders = "none",
+             font_size = 12, align = "left", blank_row = "none")
+    # footnotes("* Motor Trend, 1974", borders = "none", blank_row = "none")
+    
+    dat <- mtcars[1:5, ]
+    attr(dat[[2]], "label") <- "Cylin."
+    attr(dat[[2]], "width") <- 1
+    attr(dat[[2]], "justify") <- "center"
+    
+    tbl <- create_table(dat, borders = c("all"), first_row_blank = TRUE)  %>%
+      titles("Table 1.0", "My Nice Table", borders = c("none"),
+             width = "content", align = "left", blank_row = "none") %>%
+      footnotes("My footnote 1", "My footnote 2 Page [pg] of [tpg]",
+                borders = "none",
+                align = "left", width = "content", blank_row = "none") %>%
+      define(wt, width = .75, label = "Weight", align = "center",
+             label_align = "right")
+    
+    txt <- create_text(cnt, align = "left", width = 5, borders = c("all")) %>%
+      titles("Here is my first title", blank_row = "none", borders = "all",
+             align = "center", font_size = 14) %>%
+      footnotes("Here is a footnotey", blank_row = "none", borders = "all",
+                font_size = 12)
+    
+    rpt <- create_report(fp, output_type = "DOCX", font = "Times",
+                         font_size = 10, orientation = "portrait") %>%
+      set_margins(top = 1, bottom = 1) %>%
+      add_content(plt, align = "center", page_break = FALSE) %>%
+      add_content(tbl, align = "center", page_break = FALSE) %>%
+      add_content(txt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      add_content(plt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      add_content(tbl, align = "center", page_break = FALSE, blank_row = "none") %>%
+      add_content(txt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      page_header(c("Left1", "Left2"), "Right") %>%
+      page_footer("Page [pg] of [tpg]", "Center", "Right")|>
+      footnotes("* SESUG, 2026")
+    
+    res <- write_report(rpt)
+    
+    expect_equal(file.exists(fp), TRUE)
+    expect_equal(res$pages, 3)
+    
+  } else
+    expect_equal(TRUE, TRUE)
+  
+})
 test_that("docx22: Check titles and footnotes on report.", {
 
   if (dev == TRUE) {
@@ -2984,7 +3155,7 @@ test_that("docx-78: Images in page header/footer work as expected.", {
   if (dev == TRUE) {
     fp <- file.path(base_path, "docx/test78.docx")
     
-    dat <- iris[1:50,]
+    dat <- iris[1:45,]
     dat <- dat[, c("Species" ,"Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width")]
     
     image_path <- file.path(base_path, "data/logo.jpg")

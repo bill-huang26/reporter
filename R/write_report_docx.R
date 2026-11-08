@@ -781,8 +781,8 @@ page_setup_docx <- function(rs) {
 
   # Get the page template row count
   # Include all the rows associated with the page template
-  rs$page_template_header_count <- sum(max(pt$page_header$lines_content, 1), 
-                                       pt$titles$lines_content,
+  rs$page_template_header_count <- sum(max(pt$page_header$lines, 1), 
+                                       pt$titles$lines,
                                        pt$title_hdr$lines, pt$page_by$lines)
   
   # DOCX would still have one blank row on top even no page headers
@@ -791,8 +791,8 @@ page_setup_docx <- function(rs) {
   # if (debug)
   #   print(paste("Page Template Header Count:", rs$page_template_header_count))
 
-  rs$page_template_footer_count <- sum(pt$footnotes$lines_content, 
-                                       pt$page_footer$lines_content)
+  rs$page_template_footer_count <- sum(pt$footnotes$lines, 
+                                       pt$page_footer$lines)
   # if (debug)
   #   print(paste("Page Template Footer Count:", rs$page_template_footer_count))
 

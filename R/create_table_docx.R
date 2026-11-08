@@ -437,7 +437,7 @@ get_page_footnotes_docx <- function(rs, spec, spec_width, lpg_rows, row_count,
                                    col_widths = NULL, 
                                    content_brdrs = NULL) {
   
-  ftnts <- list(lines = 0, twips = 0, border_flag = FALSE, lines_content = 0)
+  ftnts <- list(lines = 0, twips = 0, border_flag = FALSE)
   vflag <- "none"
 
   
@@ -507,11 +507,10 @@ get_page_footnotes_docx <- function(rs, spec, spec_width, lpg_rows, row_count,
     # To be deleted
     # print(paste0("rs$body_line_count: ", rs$body_line_count))
     # print(paste0("row_count: ", row_count))
-    # print(paste0("ftnts$lines_content: ", ftnts$lines_content))
     # print(paste0("lpg_rows: ", lpg_rows))
     # print(paste0("blen: ", blen))
     # print(paste0("boff: ", boff))
-    len_diff <- rs$body_line_count - row_count - ftnts$lines_content - lpg_rows - blen - boff
+    len_diff <- rs$body_line_count - row_count - ftnts$lines - lpg_rows - blen - boff
     # print(paste0("len_diff: ", len_diff)) # To be deleted
     
     if (vflag == "bottom" & len_diff > 0) {
@@ -539,7 +538,7 @@ get_page_footnotes_docx <- function(rs, spec, spec_width, lpg_rows, row_count,
   }
   
   # Note that the returned lines have been converted to content font size
-  tlns <- sum(ftnts$lines_content, length(ublnks), length(lblnks))
+  tlns <- sum(ftnts$line, length(ublnks), length(lblnks))
   ret <- list(docx = c(ublnks, tbr, ftnts$docx, lblnks),
               lines = tlns)
   
@@ -579,7 +578,6 @@ get_content_offsets_docx <- function(rs, ts, pi, content_blank_row, pgby_cnt = N
     ttls <- get_titles_docx(ts$titles, wdth, rs) 
   else {
     ttls <- get_title_header_docx(ts$title_hdr, wdth, rs)
-    ttls$lines_content <- ttls$lines
   }
   
   # Get page by if it exists
@@ -608,7 +606,7 @@ get_content_offsets_docx <- function(rs, ts, pi, content_blank_row, pgby_cnt = N
       pgby_temp <- get_page_by_docx(page_by_info, wdth, pgby_unique[i], rs, pi$table_align, pgby_cnt = pgby_cnt)
       
       # Add everything up
-      cnt[["upper"]][[i]] <- shdrs$lines + hdrs$lines + ttls$lines_content + pgby_temp$lines
+      cnt[["upper"]][[i]] <- shdrs$lines + hdrs$lines + ttls$lines + pgby_temp$lines
     }
     
     names(cnt[["upper"]]) <- pgby_unique
@@ -619,7 +617,7 @@ get_content_offsets_docx <- function(rs, ts, pi, content_blank_row, pgby_cnt = N
     cnt <- c(upper = 0, lower = 0, blank_upper = 0, blank_lower = 0)
     
     # Add everything up
-    cnt[["upper"]] <- shdrs$lines + hdrs$lines + ttls$lines_content + pgb$lines
+    cnt[["upper"]] <- shdrs$lines + hdrs$lines + ttls$lines + pgb$lines
     
   }
   
@@ -632,9 +630,9 @@ get_content_offsets_docx <- function(rs, ts, pi, content_blank_row, pgby_cnt = N
   rftnts <- get_footnotes_docx(rs$footnotes, wdth, rs)
   
   if (has_top_footnotes(rs)) {
-    cnt[["lower"]] <- ftnts$lines_content + rftnts$lines_content
+    cnt[["lower"]] <- ftnts$lines + rftnts$lines
   } else {
-    cnt[["lower"]] <- ftnts$lines_content
+    cnt[["lower"]] <- ftnts$lines
   }
   
   # Add extra offsets if table has a lot of borders turned on

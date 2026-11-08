@@ -32,7 +32,7 @@ test_that("get_titles_docx function works as expected with font_size.", {
   expect_equal(length(t9$docx), 1)
   expect_equal(t9$lines, 2)
   
-  # Lines_content returns corrent lines in content size
+  # Lines returns correct lines in content size
   rpt <- create_report("", output_type = "DOCX", font = "Arial",
                        font_size = 9) %>%
     titles("a a a a a a a a a",
@@ -42,9 +42,21 @@ test_that("get_titles_docx function works as expected with font_size.", {
   
   t14 <- get_titles_docx(rpt$titles, 1, rpt)
   expect_equal(length(t14$docx), 1)
-  expect_equal(t14$lines, 3)
-  expect_equal(t14$lines_content, 5)
+  expect_equal(round(t14$lines, 4), 4.8077)
   
+  
+  
+  
+  # Lines returns correct lines in content size
+  rpt <- create_report("", output_type = "DOCX", font = "Times",
+                       font_size = 10) %>%
+    titles("Here is my first title", font_size = 14, blank_row = "none")
+  
+  rpt <- page_setup_docx(rpt)
+  
+  t14 <- get_titles_docx(rpt$titles, rpt$content_size, rpt)
+  expect_equal(length(t14$docx), 1)
+  expect_equal(round(t14$lines, 4), 1.4045)
 })
 
 
@@ -87,9 +99,9 @@ test_that("get_footnotes_docx function works as expected with font_size.", {
   
   f8 <- get_footnotes_docx(rpt$footnotes, 1, rpt)
   expect_equal(length(f8$docx), 1)
-  expect_equal(f8$lines, 2)
+  expect_equal(round(f8$lines, 4), 1.3302)
   
-  # Lines_content returns corrent lines in content size
+  # Lines returns correct lines in content size
   rpt <- create_report("", output_type = "DOCX", font = "Arial",
                        font_size = 8) %>%
     footnotes("a a a a a a a a a",
@@ -99,8 +111,7 @@ test_that("get_footnotes_docx function works as expected with font_size.", {
   
   f12_8 <- get_footnotes_docx(rpt$footnotes, 1, rpt)
   expect_equal(length(f12_8$docx), 1)
-  expect_equal(f12_8$lines, 3)
-  expect_equal(f12_8$lines_content, 5)
+  expect_equal(round(f12_8$lines, 4), 4.5106)
 })
 
 
@@ -176,7 +187,7 @@ test_that("get_page_header_docx works as expected.", {
   ret <-  page_setup_docx(rpt5)
   
   expect_equal(ret$page_template$page_header$image_path, c("data/logo.jpg", "data/logo.jpg", "data/logo.jpg"))
-  expect_equal(ret$page_template$page_header$lines, 3)
+  expect_equal(round(ret$page_template$page_header$lines, 4), 2.3585)
 })
 
  
@@ -231,7 +242,7 @@ test_that("get_page_footer_docx works as expected.", {
   ret <-  page_setup_docx(rpt5)
   
   expect_equal(ret$page_template$page_footer$image_path, c("data/logo.jpg", "data/logo.jpg", "data/logo.jpg"))
-  expect_equal(ret$page_template$page_footer$lines, 3)
+  expect_equal(round(ret$page_template$page_footer$lines, 4), 2.3041)
 })
 
 
