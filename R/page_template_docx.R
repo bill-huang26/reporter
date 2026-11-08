@@ -368,7 +368,7 @@ get_page_header_docx <- function(rs) {
     dev.off()
     
     if (max_height > 0) {
-      cnt <- max(cnt, ceiling(max_height/rs$line_height))
+      cnt <- max(cnt, max_height/rs$line_height)
     }
     
     if (rs$page_header_blank_row == "below") {
@@ -385,12 +385,11 @@ get_page_header_docx <- function(rs) {
     tret <- get_titles_docx(rs$header_titles, rs$content_size[["width"]], rs)
     ret <- paste0(ret, rs$table_break, tret$docx)
     cnt <- cnt + tret$lines
-    cnt_content <- cnt_content + tret$lines_content
+    cnt_content <- cnt_content + tret$lines
     
   }
 
-  res <- list(docx = ret, lines = cnt, image_path = image_path,
-              lines_content = cnt_content)
+  res <- list(docx = ret, lines = cnt_content, image_path = image_path)
   
   return(res)
 }
@@ -677,7 +676,7 @@ get_page_footer_docx <- function(rs) {
     dev.off()
     
     if (max_height > 0) {
-      cnt <- max(cnt, ceiling(max_height/rs$line_height))
+      cnt <- max(cnt, max_height/rs$line_height)
     }
 
     # ret <- paste0(get_page_numbers_docx(ret), "</w:tr>\n")
@@ -692,17 +691,15 @@ get_page_footer_docx <- function(rs) {
     tret <- get_footnotes_docx(rs$footer_footnotes, rs$content_size[["width"]], rs)
     ret <- paste0(tret$docx, rs$table_break, ret)
     ret <- paste0(get_page_numbers_docx(ret))
-    cnt <- cnt + tret$lines
-    cnt_content <- cnt_content + tret$lines_content
+    cnt_content <- cnt_content + tret$lines
     
   }
 
 
   
   res <- list(docx = paste0(ret, collapse = ""),
-              lines = cnt,
-              image_path = image_path,
-              lines_content = cnt_content)
+              lines = cnt_content,
+              image_path = image_path)
   
   return(res)
 }
@@ -946,8 +943,9 @@ get_titles_docx <- function(ttllst, content_width, rs, talgn = "center",
 
     }
     
+    # Convert the lines with size of content
     if (title_size_flag) {
-      cnt_content <- ceiling(total_height / rs$row_height)
+      cnt_content <- total_height / rs$row_height
     } else {
       cnt_content <- cnt
     }
@@ -956,9 +954,8 @@ get_titles_docx <- function(ttllst, content_width, rs, talgn = "center",
 
   
   res <- list(docx = paste0(ret, collapse = ""), 
-              lines = cnt,
-              border_flag = border_flag,
-              lines_content = cnt_content)
+              lines = cnt_content,
+              border_flag = border_flag)
   
   return(res)
 }
@@ -1231,7 +1228,7 @@ get_footnotes_docx <- function(ftnlst, content_width, rs, talgn = "center",
     }
     
     if (footnote_size_flag) {
-      cnt_content <- ceiling(total_height / rs$row_height)
+      cnt_content <- total_height / rs$row_height
     } else {
       cnt_content <- cnt
     }
@@ -1243,7 +1240,7 @@ get_footnotes_docx <- function(ftnlst, content_width, rs, talgn = "center",
 
   
   res <- list(docx = paste0(paste0(ret,  collapse = ""), rs$table_break),
-              lines = cnt, lines_content = cnt_content)
+              lines = cnt_content)
   
   return(res)
 }
