@@ -446,9 +446,11 @@ page_setup_rtf <- function(rs) {
   # A lot of these values are guesses.  Need to test.
   # Row height and line height were defined independently in case
   # they are different.  Right now, appear to be the same.
+  # Row height and line height in twips, according to font and font size
+  rh <- get_rh_rtf(rs$font, rs$font_size)
+  lh <- rh
+
   if (rs$font_size == 8) {
-    rh <- 228 #round(.11 * 1440)
-    lh <- 228 #round(.1 * 1440) 
     #pb <- "\\fs1\\sl0\\par\\pard\\fs16\\page\\fs1\\sl0\\par\\pard\\fs16"
     pb <- "{\\pard\\pagebb\\fs1\\sl0\\par}\\fs16"
     if (tolower(rs$font) == "courier")
@@ -459,14 +461,6 @@ page_setup_rtf <- function(rs) {
     cp <- 40
    # sm <- "\\sl-180\\slmult0"
   } else if (rs$font_size == 9) {
-    rh <- 244 #round(.165 * 1440) # 225
-    lh <- 244 #round(.165 * 1440)  
-    
-    if (tolower(rs$font) == "simsun") {
-      rh <- 246
-      ln <- 246
-    }
-    
     #pb <- "\\page\\line" #fs1\\sl0\\par\\pard\\fs20"
     pb <-  "{\\pard\\pagebb\\fs1\\sl0\\par}\\fs18"
     if (tolower(rs$font) == "courier")
@@ -477,8 +471,6 @@ page_setup_rtf <- function(rs) {
     cp <- 40
     #sm <- "\\sl-200\\slmult0"
   } else if (rs$font_size == 10) {
-    rh <- 250 #round(.165 * 1440) # 225
-    lh <- 250 #round(.165 * 1440)  
     #pb <- "\\page\\line" #fs1\\sl0\\par\\pard\\fs20"
     pb <-  "{\\pard\\pagebb\\fs1\\sl0\\par}\\fs20"
     if (tolower(rs$font) == "courier")
@@ -489,8 +481,6 @@ page_setup_rtf <- function(rs) {
     cp <- 40
     #sm <- "\\sl-225\\slmult0"
   } else if (rs$font_size == 11) {
-    rh <- 250 #round(.165 * 1440) # 225
-    lh <- 250 #round(.165 * 1440)  
     #pb <- "\\page\\line" #fs1\\sl0\\par\\pard\\fs20"
     pb <-  "{\\pard\\pagebb\\fs1\\sl0\\par}\\fs22"
     if (tolower(rs$font) == "courier")
@@ -501,8 +491,6 @@ page_setup_rtf <- function(rs) {
     cp <- 40
     #sm <- "\\sl-250\\slmult0"
   } else if (rs$font_size == 12) {
-    rh <- 275 #round(.2 * 1440)
-    lh <- 275 #round(.1875 * 1440) #270
     pb <- "{\\pard\\pagebb\\fs1\\sl0\\par}\\fs24"
     if (tolower(rs$font) == "courier")
       gtr <- .19
@@ -614,6 +602,108 @@ page_setup_rtf <- function(rs) {
   #   print(paste0("Body Line Count: ", rs$body_line_count))
   
   return(rs)
+}
+
+#' @title Get row height for RTF
+#' @description Returns the row height in twips according to the font
+#' and font size.  Similar to \code{get_rh} for DOCX, except that
+#' RTF row heights are in twips instead of inches.
+#' @param font The font name.
+#' @param font_size The font size in points.
+#' @return The row height in twips.  Returns 0 if the font size is
+#' not supported.
+#' @noRd
+get_rh_rtf <- function(font, font_size) {
+
+  rh <- 0
+
+  if (font_size == 8) {
+
+    if (tolower(font) == "times") {
+      rh <- 228
+    } else if (tolower(font) == "arial") {
+      rh <- 228
+    } else if (tolower(font) == "simsun") {
+      rh <- 228
+    } else {
+      rh <- 228
+    }
+
+  } else if (font_size == 9) {
+
+    if (tolower(font) == "times") {
+      rh <- 244
+    } else if (tolower(font) == "arial") {
+      rh <- 244
+    } else if (tolower(font) == "simsun") {
+      rh <- 246
+    } else {
+      rh <- 244
+    }
+
+  } else if (font_size == 10) {
+
+    if (tolower(font) == "times") {
+      rh <- 250
+    } else if (tolower(font) == "arial") {
+      rh <- 250
+    } else if (tolower(font) == "simsun") {
+      rh <- 250
+    } else {
+      rh <- 250
+    }
+
+  } else if (font_size == 11) {
+
+    if (tolower(font) == "times") {
+      rh <- 250
+    } else if (tolower(font) == "arial") {
+      rh <- 250
+    } else if (tolower(font) == "simsun") {
+      rh <- 250
+    } else {
+      rh <- 250
+    }
+
+  } else if (font_size == 12) {
+
+    if (tolower(font) == "times") {
+      rh <- 275
+    } else if (tolower(font) == "arial") {
+      rh <- 275
+    } else if (tolower(font) == "simsun") {
+      rh <- 275
+    } else {
+      rh <- 275
+    }
+
+  } else if (font_size == 13) {
+
+    if (tolower(font) == "times") {
+      rh <- 300
+    } else if (tolower(font) == "arial") {
+      rh <- 300
+    } else if (tolower(font) == "simsun") {
+      rh <- 300
+    } else {
+      rh <- 300
+    }
+
+  } else if (font_size == 14) {
+
+    if (tolower(font) == "times") {
+      rh <- 325
+    } else if (tolower(font) == "arial") {
+      rh <- 325
+    } else if (tolower(font) == "simsun") {
+      rh <- 325
+    } else {
+      rh <- 325
+    }
+
+  }
+
+  return(rh)
 }
 
 #' @noRd

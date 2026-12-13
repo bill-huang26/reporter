@@ -571,7 +571,7 @@ get_page_footnotes_rtf <- function(rs, spec, spec_width, lpg_rows, row_count,
   }
   
   tlns <- sum(ftnts$lines, length(ublnks), length(lblnks))
-  ret <- list(rtf = c(ublnks, ftnts$rtf, lblnks),
+  ret <- list(rtf = c(ublnks, ftnts$rtf, rs$spacing_multiplier, lblnks),
               lines = tlns,
               twips = tlns * rs$twip_conversion,
               border_flag = ftnts$border_flag)

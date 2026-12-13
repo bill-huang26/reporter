@@ -161,7 +161,7 @@ test_that("create_table_rtf works as expected.", {
   expect_true(any(grepl("\\li360 21", res$rtf)))
   
   # Doesn't seem right.  Come back to this.
-  expect_equal(length(res$rtf), 20)
+  expect_equal(length(res$rtf), 21)
   expect_equal(res$lines, 17) 
   
 })

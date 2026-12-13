@@ -596,7 +596,12 @@ get_titles_rtf <- function(ttllst, content_width, rs, talgn = "center") {
   lh <- rs$row_height
   border_flag <- FALSE
 
-  
+  # The heights for converting to content font size
+  total_height <- 0
+  title_size_flag <- FALSE
+  cnt_content <- 0
+
+
   ta <- "\\trql"
   if (talgn == "right")
     ta <- "\\trqr"
@@ -633,7 +638,10 @@ get_titles_rtf <- function(ttllst, content_width, rs, talgn = "center") {
       border_flag <- FALSE
       alcnt <- 0
       blcnt <- 0
-      
+
+      # Title lines per each title object for converting to content size later
+      cnt_ttl <- 0
+
       # Open device context
       pdf(NULL)
       
@@ -783,29 +791,60 @@ get_titles_rtf <- function(ttllst, content_width, rs, talgn = "center") {
           
         }
         
-        # End row
-        ret <- append(ret, "\\row\n")
+        # End row.
+        # Line spacing (\sl) is a paragraph property, so restore the content
+        # line spacing after the row. Otherwise the line spacing of a
+        # different title font size carries over to the following rows.
+        if (fz != "") {
+          ret <- append(ret, paste0("\\row",
+                                    get_spacing_multiplier(rs$font_size, rs),
+                                    "\n"))
+        } else {
+          ret <- append(ret, "\\row\n")
+        }
+        
 
         # Track lines
         cnt <- cnt + mxlns
+        cnt_ttl <- cnt_ttl + mxlns
       }
-      
+
+      # Sum of total height in twips.
+      # Blank rows are rendered with the content font size, so they
+      # always use the content row height. Title rows use the exact line
+      # spacing assigned by fz above, which differs from the content row
+      # height when the title font size is different.
+      if (!is.null(ttls$font_size) && ttls$font_size != rs$font_size) {
+        ttl_rh <- as.numeric(sub("^\\\\sl-([0-9]+).*$", "\\1",
+                                 get_spacing_multiplier(ttls$font_size)))
+        title_size_flag <- TRUE
+      } else {
+        ttl_rh <- lh
+      }
+      total_height <- total_height + cnt_ttl * ttl_rh + (alcnt + blcnt) * lh
+
       # Append blank row below
       if (bl != "")
         ret <- append(ret, bl)
-      
+
       if (any(ttls$borders %in% c("outside", "all", "bottom")))
         border_flag <- TRUE
-      
+
       dev.off()
-    
+
     }
-    
+
+    # Convert the lines with size of content
+    if (title_size_flag) {
+      cnt_content <- total_height / lh
+    } else {
+      cnt_content <- cnt
+    }
   }
-  
-  res <- list(rtf = paste0(ret, collapse = ""), 
-              lines = cnt, 
-              twips = cnt * lh,
+
+  res <- list(rtf = paste0(ret, collapse = ""),
+              lines = cnt_content,
+              twips = cnt_content * lh,
               border_flag = border_flag)
   
   return(res)
@@ -950,7 +989,17 @@ get_titles_par_rtf <- function(ttllst, content_width, rs) {
         # } else {
         #   ret <- append(ret, paste0(calgn, fz, " ", tb, fs))
         # }
-        ret <- append(ret, paste0(calgn, fz, " ", tb, fs, "\\par\n"))
+        # Line spacing (\sl) is a paragraph property, so restore the content
+        # line spacing after the paragraph mark. Otherwise the line spacing
+        # of a different title font size carries over to the following
+        # paragraphs.
+        if (fz != "") {
+          ret <- append(ret, paste0(calgn, fz, " ", tb, fs, "\\par",
+                                    get_spacing_multiplier(rs$font_size, rs),
+                                    "\n"))
+        } else {
+          ret <- append(ret, paste0(calgn, fz, " ", tb, fs, "\\par\n"))
+        }
         
         i <- i + 1
         
@@ -986,15 +1035,20 @@ get_footnotes_rtf <- function(ftnlst, content_width, rs, talgn = "center") {
   
   conv <- rs$twip_conversion
   lh <- rs$row_height
-  
+
+  # The heights for converting to content font size
+  total_height <- 0
+  footnote_size_flag <- FALSE
+  cnt_content <- 0
+
   ta <- "\\trql"
   if (talgn == "right")
     ta <- "\\trqr"
   else if (talgn %in% c("center", "centre"))
     ta <- "\\trqc"
-  
+
   if (length(ftnlst) > 0) {
-    
+
     for (ftnts in ftnlst) {
       
       cols <- ftnts$columns
@@ -1017,16 +1071,19 @@ get_footnotes_rtf <- function(ftnlst, content_width, rs, talgn = "center") {
         algn <- "\\qr"
       else 
         algn <- "\\ql"
-      
+
       alcnt <- 0
       blcnt <- 0
       border_flag <- FALSE
-      
+
+      # Footnote lines per each footnote object for converting to content size later
+      cnt_ft <- 0
+
       pdf(NULL)
-      
+
       # Row height is not set originally. Keep it as it is.
       trrh <- ""
-      
+
       # Set point size (ps) for strwidth to calculate string width
       if (!is.null(ftnts$font_size)) {
         ftntfs <- ftnts$font_size
@@ -1182,32 +1239,62 @@ get_footnotes_rtf <- function(ftnlst, content_width, rs, talgn = "center") {
           
         }
         
-        # End row
-        ret <- append(ret, "\\row\n")
-        
+        # End row.
+        # Line spacing (\sl) is a paragraph property, so restore the content
+        # line spacing after the row. Otherwise the line spacing of a
+        # different footnote font size carries over to the following rows.
+        if (fz != "") {
+          ret <- append(ret, paste0("\\row",
+                                    get_spacing_multiplier(rs$font_size, rs),
+                                    "\n"))
+        } else {
+          ret <- append(ret, "\\row\n")
+        }
+
         # Track lines
         cnt <- cnt + mxlns
-        
+        cnt_ft <- cnt_ft + mxlns
+
       }
-      
+
+      # Sum of total height in twips.
+      # Blank rows are rendered with the content font size, so they
+      # always use the content row height. Footnote rows use the exact line
+      # spacing assigned by fz above, which differs from the content row
+      # height when the footnote font size is different.
+      if (!is.null(ftnts$font_size) && ftnts$font_size != rs$font_size) {
+        ft_rh <- as.numeric(sub("^\\\\sl-([0-9]+).*$", "\\1",
+                                get_spacing_multiplier(ftnts$font_size)))
+        footnote_size_flag <- TRUE
+      } else {
+        ft_rh <- lh
+      }
+      total_height <- total_height + cnt_ft * ft_rh + (alcnt + blcnt) * lh
+
       if (bl != "")
         ret <- append(ret, bl)
-      
+
       # Do I need this?
       # if (any(ftnts$borders %in% c("outside", "all", "bottom")))
       #   border_flag <- TRUE
-      
+
       dev.off()
-      
-      
+
+
     }
-    
+
+    # Convert the lines with size of content
+    if (footnote_size_flag) {
+      cnt_content <- total_height / lh
+    } else {
+      cnt_content <- cnt
+    }
   }
-  
-  
+
+
   res <- list(rtf = paste0(ret, collapse = ""),
-              lines = cnt, 
-              twips = cnt * lh,
+              lines = cnt_content,
+              twips = cnt_content * lh,
               border_flag = border_flag)
   
   return(res)

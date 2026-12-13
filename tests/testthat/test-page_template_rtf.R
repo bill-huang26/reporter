@@ -45,14 +45,29 @@ test_that("get_titles_rtf function works as expected with font_size.", {
   rpt <- page_setup_rtf(rpt)
   
   t14 <- get_titles_rtf(rpt$titles, 1, rpt)
-  expect_equal(t14$lines, 3)
+  # Two title lines at 14pt (325 twips) plus one blank row at content
+  # row height (244 twips), converted to lines of content row height
+  expect_equal(t14$lines, (2 * 325 + 244) / 244)
+  expect_equal(t14$twips, 2 * 325 + 244)
   expect_equal(t14$rtf,
                paste0("\\trowd\\trgaph0\\trqc\\cellx1440\\qc\\fs28\\sl-325",
-                      "\\slmult0 a a a a a a\\line a a a\\fs18\\cell\\row\n",
+                      "\\slmult0 a a a a a a\\line a a a\\fs18\\cell\\row",
+                      "\\sl-244\\slmult0\n",
                       "\\trowd\\trgaph0\\trqc\\cellx1440\\qc\\sl-244\\slmult0",
                       "\\cell\\row\n")
   )
-  
+
+  # Mixed title blocks: only the block with a different font size is scaled
+  rpt <- create_report("", font = "Arial", font_size = 9) %>%
+    titles("Title A", width = 1, blank_row = "none") %>%
+    titles("Title B", width = 1, blank_row = "none", font_size = 12)
+
+  rpt <- page_setup_rtf(rpt)
+
+  tm <- get_titles_rtf(rpt$titles, 1, rpt)
+  expect_equal(tm$lines, (244 + 275) / 244)
+  expect_equal(tm$twips, 244 + 275)
+
 })
 
 test_that("get_titles_par_rtf function works as expected.", {
@@ -142,13 +157,28 @@ test_that("get_footnotes_rtf function works as expected with font_size.", {
   rpt <- page_setup_rtf(rpt)
   
   f10 <- get_footnotes_rtf(rpt$footnotes, 1, rpt)
-  expect_equal(f10$lines, 3)
+  # One blank row at content row height (244 twips) plus two footnote
+  # lines at 10pt (250 twips), converted to lines of content row height
+  expect_equal(f10$lines, (244 + 2 * 250) / 244)
+  expect_equal(f10$twips, 244 + 2 * 250)
   expect_equal(f10$rtf,
                paste0("\\trowd\\trgaph0\\trqc\\cellx1440\\ql\\cell\\row\n",
                       "\\trowd\\trgaph0\\trqc\\cellx1440\\ql\\fs20\\sl-250\\",
-                      "slmult0 a a a a a a a a\\line a\\fs18\\cell\\row\n")
+                      "slmult0 a a a a a a a a\\line a\\fs18\\cell\\row",
+                      "\\sl-244\\slmult0\n")
   )
-  
+
+  # Mixed footnote blocks: only the block with a different font size is scaled
+  rpt <- create_report("", font = "Arial", font_size = 9) %>%
+    footnotes("Footnote A", width = 1, blank_row = "none") %>%
+    footnotes("Footnote B", width = 1, blank_row = "none", font_size = 12)
+
+  rpt <- page_setup_rtf(rpt)
+
+  fm <- get_footnotes_rtf(rpt$footnotes, 1, rpt)
+  expect_equal(fm$lines, (244 + 275) / 244)
+  expect_equal(fm$twips, 244 + 275)
+
 })
 
 test_that("get_title_header_rtf function works as expected.", {
@@ -379,3 +409,17 @@ test_that("get_page_numbers_rtf works as expected.", {
   
   
 })
+
+test_that("get_rh_rtf() supports 13pt and 14pt.", {
+  
+  # Values should match the exact line spacing of get_spacing_multiplier()
+  for (fnt in c("Times", "Arial", "SimSun", "Courier")) {
+    expect_equal(get_rh_rtf(fnt, 13), 300)
+    expect_equal(get_rh_rtf(fnt, 14), 325)
+  }
+  
+  expect_equal(get_spacing_multiplier(13), "\\sl-300\\slmult0")
+  expect_equal(get_spacing_multiplier(14), "\\sl-325\\slmult0")
+  
+})
+

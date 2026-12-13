@@ -378,18 +378,15 @@ get_page_header_docx <- function(rs) {
     
   }
   
-  # Prepare lines for converting to content font size
-  cnt_content <- cnt
   if (!is.null(rs$header_titles)) {
     
     tret <- get_titles_docx(rs$header_titles, rs$content_size[["width"]], rs)
     ret <- paste0(ret, rs$table_break, tret$docx)
     cnt <- cnt + tret$lines
-    cnt_content <- cnt_content + tret$lines
     
   }
 
-  res <- list(docx = ret, lines = cnt_content, image_path = image_path)
+  res <- list(docx = ret, lines = cnt, image_path = image_path)
   
   return(res)
 }
@@ -684,21 +681,19 @@ get_page_footer_docx <- function(rs) {
     ret <- paste0(ret, "</w:tbl>\n")
   }
   
-  # Prepare lines for converting to content font size
-  cnt_content <- cnt
   if (!is.null(rs$footer_footnotes)) {
     
     tret <- get_footnotes_docx(rs$footer_footnotes, rs$content_size[["width"]], rs)
     ret <- paste0(tret$docx, rs$table_break, ret)
     ret <- paste0(get_page_numbers_docx(ret))
-    cnt_content <- cnt_content + tret$lines
+    cnt <- cnt + tret$lines
     
   }
 
 
   
   res <- list(docx = paste0(ret, collapse = ""),
-              lines = cnt_content,
+              lines = cnt,
               image_path = image_path)
   
   return(res)
@@ -775,7 +770,16 @@ get_titles_docx <- function(ttllst, content_width, rs, talgn = "center",
       
       # Lines per each title object for converting to content size later
       cnt_ttl <- 0
-      
+
+      # Row height of title lines in units of measure
+      if (!is.null(ttls$font_size)) {
+        ttl_rh <- get_rh(rs$font, ttls$font_size)
+        if (rs$units == "cm")
+          ttl_rh <- ccm(ttl_rh)
+      } else {
+        ttl_rh <- rs$row_height
+      }
+
       # Open device context
       pdf(NULL)
       
@@ -810,9 +814,8 @@ get_titles_docx <- function(ttllst, content_width, rs, talgn = "center",
                      "</w:t></w:r></w:p></w:tc></w:tr>\n")
         
         ret <- append(ret, al)
-        
+
         cnt <- cnt + 1
-        cnt_ttl <- cnt_ttl + 1
       }
       
       
@@ -834,9 +837,8 @@ get_titles_docx <- function(ttllst, content_width, rs, talgn = "center",
                      "<w:p><w:r><w:t></w:t></w:r></w:p></w:tc></w:tr>\n")
         
         bb <- ""  # needed?
-        
+
         cnt <- cnt + 1
-        cnt_ttl <- cnt_ttl + 1
       }
       
       
@@ -903,7 +905,7 @@ get_titles_docx <- function(ttllst, content_width, rs, talgn = "center",
           
         } else {
           
-          srht <- get_row_height(round(get_rh(rs$font, ttls$font_size) * mxlns * conv))
+          srht <- get_row_height(round(ttl_rh * mxlns * conv))
           title_size_flag <- TRUE
           
         }
@@ -916,12 +918,11 @@ get_titles_docx <- function(ttllst, content_width, rs, talgn = "center",
         cnt_ttl <- cnt_ttl + mxlns
       }
       
-      # Sum of total height
-      if (!is.null(ttls$font_size)) {
-        total_height <- total_height + cnt_ttl * get_rh(rs$font, ttls$font_size)
-      } else {
-        total_height <- total_height + cnt_ttl * rs$row_height
-      }
+      # Sum of total height.
+      # Blank rows are output with content row height (rht), so they are
+      # always counted with rs$row_height.
+      total_height <- total_height + cnt_ttl * ttl_rh +
+                        (alcnt + blcnt) * rs$row_height
       
       
       if (bl != "")
@@ -1039,6 +1040,15 @@ get_footnotes_docx <- function(ftnlst, content_width, rs, talgn = "center",
       # Lines per each footnote object for converting to content size later
       cnt_ft <- 0
 
+      # Row height of footnote lines in units of measure
+      if (!is.null(ftnts$font_size)) {
+        ft_rh <- get_rh(rs$font, ftnts$font_size)
+        if (rs$units == "cm")
+          ft_rh <- ccm(ft_rh)
+      } else {
+        ft_rh <- rs$row_height
+      }
+
       pdf(NULL)
       
       # Set point size (ps) for strwidth to calculate string width
@@ -1078,9 +1088,8 @@ get_footnotes_docx <- function(ftnlst, content_width, rs, talgn = "center",
         ret <- append(ret, al)
         
         cnt <- cnt + 1
-        cnt_ft <- cnt_ft + 1
         bb <- ""
-        
+
       }
       
       bb <- ""
@@ -1104,10 +1113,9 @@ get_footnotes_docx <- function(ftnlst, content_width, rs, talgn = "center",
                      "<w:tc>'<w:tcPr>'", bb, spn, '</w:tcPr>',
                      "<w:p><w:r><w:t></w:t></w:r></w:p></w:tc></w:tr>\n")
         
-        bb <- "" 
-        
+        bb <- ""
+
         cnt <- cnt + 1
-        cnt_ft <- cnt_ft + 1
       }
 
       i <- 1
@@ -1187,7 +1195,7 @@ get_footnotes_docx <- function(ftnlst, content_width, rs, talgn = "center",
           
         } else {
           
-          srht <- get_row_height(round(get_rh(rs$font, ftnts$font_size) * mxlns * conv))
+          srht <- get_row_height(round(ft_rh * mxlns * conv))
           footnote_size_flag <- TRUE
           
         }
@@ -1204,12 +1212,11 @@ get_footnotes_docx <- function(ftnlst, content_width, rs, talgn = "center",
         
       }
       
-      # Sum of total height
-      if (!is.null(ftnts$font_size)) {
-        total_height <- total_height + cnt_ft * get_rh(rs$font, ftnts$font_size)
-      } else {
-        total_height <- total_height + cnt_ft * rs$row_height
-      }
+      # Sum of total height.
+      # Blank rows are output with content row height (rht), so they are
+      # always counted with rs$row_height.
+      total_height <- total_height + cnt_ft * ft_rh +
+                        (alcnt + blcnt) * rs$row_height
       
       # ret <- append(ret, paste0("<w:tr>", trht, 
       #                           "<w:tc>", bb, para(tmp$docx, algn, 

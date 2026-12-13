@@ -446,7 +446,10 @@ get_text_body_rtf <- function(rs, txt, width, line_count, lpg_rows,
       a <- "\\par"
   
     # Deal with cell padding.  Don't count this in line count.
-    cp <- paste0("\\li", rs$cell_padding, "\\ri", rs$cell_padding)
+    # Also reset line spacing to content size, so the spacing of
+    # titles/footnotes with a different font size does not carry over.
+    cp <- paste0("\\li", rs$cell_padding, "\\ri", rs$cell_padding,
+                 rs$spacing_multiplier)
     
 
     # Sum up lines

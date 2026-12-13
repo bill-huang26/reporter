@@ -5657,6 +5657,246 @@ test_that("rtf2-142: Various cell styles work as expected", {
     expect_equal(TRUE, TRUE)
   }
 })
+
+test_that("rtf2-143: Check content blanks with report footnote and bigger title.", {
+  
+  if (dev == TRUE) {
+    
+    
+    library(ggplot2)
+    
+    fp <- file.path(base_path, "rtf2/test143.rtf")
+    
+    p <- ggplot(mtcars, aes(x=cyl, y=mpg)) + geom_point()
+    
+    plt <- create_plot(p, height = 4, width = 7, borders = c("all")) %>%
+      titles("Figure 1.0", "MTCARS Miles per Cylinder Plot", borders = "none",
+             font_size = 12, align = "left", blank_row = "none")
+    # footnotes("* Motor Trend, 1974", borders = "none", blank_row = "none")
+    
+    dat <- mtcars[1:5, ]
+    attr(dat[[2]], "label") <- "Cylin."
+    attr(dat[[2]], "width") <- 1
+    attr(dat[[2]], "justify") <- "center"
+    
+    tbl <- create_table(dat, borders = c("all"), first_row_blank = TRUE)  %>%
+      titles("Table 1.0", "My Nice Table", borders = c("none"),
+             width = "content", align = "left", blank_row = "none") %>%
+      footnotes("My footnote 1", "My footnote 2 Page [pg] of [tpg]",
+                borders = "none",
+                align = "left", width = "content", blank_row = "none") %>%
+      define(wt, width = .75, label = "Weight", align = "center",
+             label_align = "right")
+    
+    txt <- create_text(cnt, align = "left", width = 5, borders = c("all")) %>%
+      titles("Here is my first title", blank_row = "none", borders = "all",
+             align = "center", font_size = 14) %>%
+      footnotes("Here is a footnotey", blank_row = "none", borders = "all"
+                , font_size = 12
+                )
+    
+    rpt <- create_report(fp, output_type = "rtf", font = "Times",
+                         font_size = 10, orientation = "portrait") %>%
+      set_margins(top = 1, bottom = 1) %>%
+      add_content(plt, align = "center", page_break = FALSE) %>%
+      add_content(tbl, align = "center", page_break = FALSE) %>%
+      add_content(txt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      add_content(plt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      add_content(tbl, align = "center", page_break = FALSE, blank_row = "none") %>%
+      add_content(txt, align = "center", page_break = FALSE, blank_row = "none") %>%
+      page_header(c("Left1", "Left2"), "Right") %>%
+      page_footer("Page [pg] of [tpg]", "Center", "Right")|>
+      footnotes("* SESUG, 2026")
+    
+    res <- write_report(rpt)
+    
+    expect_equal(file.exists(fp), TRUE)
+    expect_equal(res$pages, 3)
+    
+  } else
+    expect_equal(TRUE, TRUE)
+
+})
+
+# Check whether the content line spacing is restored after the row that
+# contains the marker text, before the next table row starts.
+# If `until` is supplied, check before that text instead of the next row.
+# Line spacing (\sl) is a paragraph property in RTF, so if it is not restored,
+# the following rows carry over the line spacing of a bigger font size.
+spacing_restored_rtf <- function(fp, marker, sm = "\\sl-250\\slmult0",
+                                 until = "\\trowd") {
+
+  txt <- paste(readLines(fp, warn = FALSE), collapse = "\n")
+
+  p1 <- regexpr(marker, txt, fixed = TRUE)
+  if (p1 < 0) {
+    return(NA)
+  }
+
+  rest <- substring(txt, p1 + attr(p1, "match.length"))
+
+  p2 <- regexpr(until, rest, fixed = TRUE)
+  if (p2 > 0) {
+    seg <- substr(rest, 1, p2 - 1)
+  } else {
+    seg <- rest
+  }
+
+  return(grepl(sm, seg, fixed = TRUE))
+}
+
+test_that("rtf2-144: Line spacing of bigger title restored on continuous table.", {
+
+  if (dev == TRUE) {
+
+    fp <- file.path(base_path, "rtf2/test144.rtf")
+
+    tbl <- create_table(iris[1:20, ], continuous = TRUE, borders = "all") %>%
+      titles("Big continuous title", font_size = 14, blank_row = "none") %>%
+      footnotes("My footnote", blank_row = "none")
+
+    rpt <- create_report(fp, output_type = "rtf", font = "Times",
+                         font_size = 10, orientation = "portrait") %>%
+      add_content(tbl) %>%
+      footnotes("* SESUG, 2026")
+
+    res <- write_report(rpt)
+
+    expect_equal(file.exists(fp), TRUE)
+
+    # Header and body rows after the title should use content line spacing
+    expect_true(spacing_restored_rtf(fp, "Big continuous title"))
+
+  } else
+    expect_equal(TRUE, TRUE)
+
+})
+
+test_that("rtf2-145: Line spacing restored between multiple title/footnote blocks.", {
+
+  if (dev == TRUE) {
+
+    fp <- file.path(base_path, "rtf2/test145.rtf")
+
+    txt <- create_text(cnt, align = "left", width = 5, borders = "all") %>%
+      titles("Big title block", font_size = 14, blank_row = "none") %>%
+      titles("Normal title block", blank_row = "none") %>%
+      footnotes("Big footnote block", font_size = 12, blank_row = "none") %>%
+      footnotes("Normal footnote block", blank_row = "none")
+
+    rpt <- create_report(fp, output_type = "rtf", font = "Times",
+                         font_size = 10, orientation = "portrait") %>%
+      add_content(txt) %>%
+      footnotes("* SESUG, 2026")
+
+    res <- write_report(rpt)
+
+    expect_equal(file.exists(fp), TRUE)
+
+    # The second title/footnote block has no font size, so it should
+    # use content line spacing
+    expect_true(spacing_restored_rtf(fp, "Big title block"))
+    expect_true(spacing_restored_rtf(fp, "Big footnote block"))
+
+  } else
+    expect_equal(TRUE, TRUE)
+
+})
+
+test_that("rtf2-146: Line spacing of bigger plot title restored before page by.", {
+
+  if (dev == TRUE) {
+
+    library(ggplot2)
+
+    fp <- file.path(base_path, "rtf2/test146.rtf")
+
+    dat <- mtcars[order(mtcars$cyl), ]
+
+    p <- ggplot(dat, aes(x = disp, y = mpg)) + geom_point()
+
+    plt <- create_plot(p, height = 4, width = 7) %>%
+      titles("Big plot title", font_size = 12, blank_row = "none") %>%
+      page_by(cyl, "Cylinders: ") %>%
+      footnotes("* Motor Trend, 1974", blank_row = "none")
+
+    rpt <- create_report(fp, output_type = "rtf", font = "Times",
+                         font_size = 10, orientation = "portrait") %>%
+      set_margins(top = 1, bottom = 1) %>%
+      add_content(plt) %>%
+      footnotes("* SESUG, 2026")
+
+    res <- write_report(rpt)
+
+    expect_equal(file.exists(fp), TRUE)
+
+    # Page by row after the title should use content line spacing
+    expect_true(spacing_restored_rtf(fp, "Big plot title"))
+
+  } else
+    expect_equal(TRUE, TRUE)
+
+})
+
+test_that("rtf2-147: Line spacing of bigger footnote restored on blank row below.", {
+
+  if (dev == TRUE) {
+
+    fp <- file.path(base_path, "rtf2/test147.rtf")
+
+    tbl <- create_table(mtcars[1:5, ], borders = "all") %>%
+      titles("Table 1.0", "My Nice Table", blank_row = "none") %>%
+      footnotes("Big footnote with blank below", font_size = 12,
+                blank_row = "below")
+
+    rpt <- create_report(fp, output_type = "rtf", font = "Times",
+                         font_size = 10, orientation = "portrait") %>%
+      add_content(tbl) %>%
+      footnotes("* SESUG, 2026")
+
+    res <- write_report(rpt)
+
+    expect_equal(file.exists(fp), TRUE)
+
+    # Blank row below the footnote should use content line spacing
+    expect_true(spacing_restored_rtf(fp, "Big footnote with blank below"))
+
+  } else
+    expect_equal(TRUE, TRUE)
+
+})
+
+test_that("rtf2-148: Line spacing of bigger paragraph title restored.", {
+
+  if (dev == TRUE) {
+
+    fp <- file.path(base_path, "rtf2/test148.rtf")
+
+    tbl <- create_table(mtcars[1:5, ], borders = "all") %>%
+      titles("Big paragraph title", font_size = 14, blank_row = "none",
+             align = "left") %>%
+      titles("Normal paragraph title", blank_row = "none", align = "left")
+
+    rpt <- create_report(fp, output_type = "rtf", font = "Times",
+                         font_size = 10, orientation = "portrait") %>%
+      report_options(title_block = "paragraph") %>%
+      add_content(tbl) %>%
+      footnotes("* SESUG, 2026")
+
+    res <- write_report(rpt)
+
+    expect_equal(file.exists(fp), TRUE)
+
+    # The next title paragraph has no font size, so it should
+    # use content line spacing
+    expect_true(spacing_restored_rtf(fp, "Big paragraph title",
+                                     until = "Normal paragraph title"))
+
+  } else
+    expect_equal(TRUE, TRUE)
+
+})
+
 # User Tests --------------------------------------------------------------
 
 test_that("user1: demo table works.", {

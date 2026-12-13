@@ -42,7 +42,8 @@ test_that("get_titles_docx function works as expected with font_size.", {
   
   t14 <- get_titles_docx(rpt$titles, 1, rpt)
   expect_equal(length(t14$docx), 1)
-  expect_equal(round(t14$lines, 4), 4.8077)
+  # Two title lines at 14pt plus one blank row at content row height
+  expect_equal(round(t14$lines, 4), 4.2051)
   
   
   
@@ -57,6 +58,28 @@ test_that("get_titles_docx function works as expected with font_size.", {
   t14 <- get_titles_docx(rpt$titles, rpt$content_size, rpt)
   expect_equal(length(t14$docx), 1)
   expect_equal(round(t14$lines, 4), 1.4045)
+
+
+  # Title font size conversion is the same for inches and cm
+  rpt_in <- create_report("", output_type = "DOCX", font = "Arial",
+                          font_size = 9, units = "inches") %>%
+    titles("Title", font_size = 14, blank_row = "both")
+  rpt_in <- page_setup_docx(rpt_in)
+  t_in <- get_titles_docx(rpt_in$titles, 3, rpt_in)
+
+  rpt_cm <- create_report("", output_type = "DOCX", font = "Arial",
+                          font_size = 9, units = "cm") %>%
+    titles("Title", font_size = 14, blank_row = "both")
+  rpt_cm <- page_setup_docx(rpt_cm)
+  t_cm <- get_titles_docx(rpt_cm$titles, 3, rpt_cm)
+
+  # One title line at 14pt plus two blank rows at content row height
+  expect_equal(round(t_in$lines, 4), 3.6026)
+  expect_equal(round(t_cm$lines, 4), 3.6026)
+
+  # Title row height in twips is not affected by units
+  expect_true(grepl('w:val="360"', t_cm$docx, fixed = TRUE))
+
 })
 
 
@@ -99,7 +122,8 @@ test_that("get_footnotes_docx function works as expected with font_size.", {
   
   f8 <- get_footnotes_docx(rpt$footnotes, 1, rpt)
   expect_equal(length(f8$docx), 1)
-  expect_equal(round(f8$lines, 4), 1.3302)
+  # Blank row above is counted with content row height
+  expect_equal(round(f8$lines, 4), 1.6651)
   
   # Lines returns correct lines in content size
   rpt <- create_report("", output_type = "DOCX", font = "Arial",
@@ -111,7 +135,29 @@ test_that("get_footnotes_docx function works as expected with font_size.", {
   
   f12_8 <- get_footnotes_docx(rpt$footnotes, 1, rpt)
   expect_equal(length(f12_8$docx), 1)
-  expect_equal(round(f12_8$lines, 4), 4.5106)
+  expect_equal(round(f12_8$lines, 4), 4.0071)
+
+
+  # Footnote font size conversion is the same for inches and cm
+  rpt_in <- create_report("", output_type = "DOCX", font = "Arial",
+                          font_size = 8, units = "inches") %>%
+    footnotes("Footnote", font_size = 12, blank_row = "both")
+  rpt_in <- page_setup_docx(rpt_in)
+  f_in <- get_footnotes_docx(rpt_in$footnotes, 3, rpt_in)
+
+  rpt_cm <- create_report("", output_type = "DOCX", font = "Arial",
+                          font_size = 8, units = "cm") %>%
+    footnotes("Footnote", font_size = 12, blank_row = "both")
+  rpt_cm <- page_setup_docx(rpt_cm)
+  f_cm <- get_footnotes_docx(rpt_cm$footnotes, 3, rpt_cm)
+
+  # One footnote line at 12pt plus two blank rows at content row height
+  expect_equal(round(f_in$lines, 4), 3.5035)
+  expect_equal(round(f_cm$lines, 4), 3.5035)
+
+  # Footnote row height in twips is not affected by units
+  expect_true(grepl('w:val="305"', f_cm$docx, fixed = TRUE))
+
 })
 
 
