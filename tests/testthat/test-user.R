@@ -1,14 +1,5 @@
 context("User Tests")
 
-base_path <- paste0(getwd(),"/tests/testthat")
-data_dir <- base_path
-
-
-base_path <- tempdir()
-data_dir <- "."
-
-dev <- FALSE
-
 
 test_that("user1: demo table works.", {
 

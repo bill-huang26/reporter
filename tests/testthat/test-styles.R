@@ -1,14 +1,6 @@
 
 context("Style Tests")
 
-base_path <- "c:/packages/reporter/tests/testthat"
-data_dir <- base_path
-
-base_path <- tempdir()
-data_dir <- "."
-
-dev <- FALSE
-
 test_that("style0: Style functions work as expected.", {
   
   res1 <- create_style(font_name = "Arial", font_size = 10,

@@ -1,11 +1,5 @@
 context("HTML Tests")
 
-base_path <- paste0(getwd(),"/tests/testthat")
-data_dir <- base_path
-
-base_path <- tempdir()
-data_dir <- "."
-
 cnt <- paste0("Lorem ipsum dolor sit amet, consectetur adipiscing elit, ",
               "sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ",
               "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris ",
@@ -16,8 +10,6 @@ cnt <- paste0("Lorem ipsum dolor sit amet, consectetur adipiscing elit, ",
 
 fnt <- "Arial"
 fsz <- 10
-
-dev <- FALSE
 
 # Basic Tests -------------------------------------------------------------
 
@@ -3488,6 +3480,42 @@ test_that("html-82: Create_style works with cell_style as expected.", {
     
     # Write out report
     write_report(rpt)
+    expect_equal(file.exists(fp), TRUE)
+  } else {
+    expect_equal(TRUE, TRUE)
+  }
+})
+
+test_that("html-83: Multiple big titles won't cause overflow as expected.", {
+  
+  if (dev == TRUE) {
+    fp <- file.path(base_path, "html/test83.html")
+    
+    dat <- iris[1:100, ]
+    dat$Species <- as.character(dat$Species)
+    dat$Species[1:25] <- rep("setosa1", 25)
+    dat$Species[26:50] <- rep("setosa2", 25)
+    
+    tbl <- create_table(dat) %>%
+      titles("This is big title 1", font_size = 14) %>% 
+      titles("This is big title 2", font_size = 14) %>%
+      titles("This is big title 3", font_size = 14) |> 
+      titles("This is big title 4", font_size = 14) |> 
+      titles("This is big title 5", font_size = 14) |> 
+      titles("This is big title 6", font_size = 14) |> 
+      titles("This is big title 7", font_size = 14) |> 
+      footnotes("First Table with auto_page=FALSE in create_table", "My footnote 2", valign = "bottom", font_size = 10)
+    
+    rpt <- create_report(fp, output_type = "html", font = "Arial",
+                         font_size = 10, orientation = "landscape") %>%
+      set_margins(top = 1, bottom = 1) %>%
+      page_header("Left", c("Right1", "Right2", "Page [pg] of [tpg]"), blank_row = "below") %>%
+      titles("Table 1.0", "My Nice Table") %>%
+      add_content(tbl) %>%
+      page_footer("Left1", "Center1", "Right1")
+    
+    res <- write_report(rpt)
+    
     expect_equal(file.exists(fp), TRUE)
   } else {
     expect_equal(TRUE, TRUE)

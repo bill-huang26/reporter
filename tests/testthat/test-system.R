@@ -1,13 +1,7 @@
 
 context("System Tests")
 
-base_path <- paste0(getwd(),"/tests/testthat")
-
-base_path <- tempdir()
-
 options("logr.output" = FALSE)
-
-dev <- FALSE
 
 test_that("test1: Simplest table works as expected.", {
   

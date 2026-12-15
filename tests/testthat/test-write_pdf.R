@@ -7,6 +7,9 @@ data_dir <- base_path
 base_path <- tempdir()
 data_dir <- "."
 
+# Set subfolder because test-pdf.R now doesn't set up pdf folder if rpdev = "true"
+dir.create(file.path(base_path, "pdf"), showWarnings = FALSE)
+
 test_that("pdf_array and render.pdf_array work as expected.", {
   
   

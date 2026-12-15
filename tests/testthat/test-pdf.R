@@ -1,11 +1,6 @@
 
 context("PDF Tests")
 
-
-base_path <- paste0(getwd(),"/tests/testthat")
-
-base_path <- tempdir()
-
 cnt <- paste0("Lorem ipsum dolor sit amet, consectetur adipiscing elit, ",
               "sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ",
               "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris ",
@@ -13,8 +8,6 @@ cnt <- paste0("Lorem ipsum dolor sit amet, consectetur adipiscing elit, ",
               "reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla ",
               "pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa ",
               "qui officia deserunt mollit anim id est laborum.")
-
-dev <- FALSE
 
 
 

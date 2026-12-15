@@ -1,12 +1,6 @@
 
 context("PDF2 Tests")
 
-base_path <- paste0(getwd(),"/tests/testthat")
-data_dir <- base_path
-
-base_path <- tempdir()
-data_dir <- "."
-
 cnt <- paste0("Lorem ipsum dolor sit amet, consectetur adipiscing elit, ",
               "sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ",
               "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris ",
@@ -17,8 +11,6 @@ cnt <- paste0("Lorem ipsum dolor sit amet, consectetur adipiscing elit, ",
 
 fnt <- "Arial"
 fsz <- 10
-
-dev <- FALSE
 
 
 # Basic Tests 1 - 10 ------------------------------------------------------
