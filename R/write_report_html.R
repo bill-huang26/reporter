@@ -516,48 +516,31 @@ page_setup_html <- function(rs) {
   if (rs$font == "fixed")
     rs$font <- "Courier"
   
+  # Row height in inches, according to font and font size
+  rh <- get_rh_html(rs$font, rs$font_size)
+
   if (rs$font_size == 8) {
-    
-    if (tolower(rs$font) == "times")
-      rh <- 0.1178  
-    else
-      rh <- 0.127451  
-        
+
     gtr <- .1
     cw <- .1    # na
-    
+
   } else if (rs$font_size == 9) {
-    
-    if (tolower(rs$font) == "times")
-      rh <- 0.158
-    else 
-      rh <- 0.148 
+
     cw <- .11  # na
     gtr <- .1
-    
+
   } else if (rs$font_size == 10) {
-    
-    if (tolower(rs$font) == "times")
-      rh <- 0.17  
-    else 
-      rh <- 0.1585366
-    
+
     gtr <- .11
     cw <- .11   # na
 
   } else if (rs$font_size == 11) {
-    
-    if (tolower(rs$font) == "times")
-      rh <- 0.18
-    else 
-      rh <- 0.168 # na
+
     gtr <- .1
     cw <- .11  # na
-    
+
   } else if (rs$font_size == 12) {
-    
-    # inches 
-    rh <- 0.1911765  
+
     gtr <- 0.11
     cw <- .12  #na
   }
@@ -638,8 +621,57 @@ page_setup_html <- function(rs) {
   rs$body_line_count <- rs$line_count - rs$page_template_row_count
   # if (debug)
   #   print(paste0("Body Line Count: ", rs$body_line_count))
-  
+
   return(rs)
+}
+
+#' @title Get row height for HTML
+#' @description Returns the row height of HTML output according to the font
+#' and font size.  Values for 8 to 12 points were measured.  Other font
+#' sizes are estimated proportionally from the 12 point row height.
+#' @param font The font name.
+#' @param font_size The font size in points.
+#' @param units The units of measure.  Either "inches" or "cm".
+#' @return The row height in units of measure.
+#' @noRd
+get_rh_html <- function(font, font_size, units = "inches") {
+
+  if (font_size == 8) {
+    if (tolower(font) == "times") {
+      rh <- 0.1178
+    } else {
+      rh <- 0.127451
+    }
+  } else if (font_size == 9) {
+    if (tolower(font) == "times") {
+      rh <- 0.158
+    } else {
+      rh <- 0.148
+    }
+  } else if (font_size == 10) {
+    if (tolower(font) == "times") {
+      rh <- 0.17
+    } else {
+      rh <- 0.1585366
+    }
+  } else if (font_size == 11) {
+    if (tolower(font) == "times") {
+      rh <- 0.18
+    } else {
+      rh <- 0.168
+    }
+  } else if (font_size == 12) {
+    rh <- 0.1911765
+  } else {
+    # No measured values. Estimate proportionally from 12 point.
+    rh <- 0.1911765 * font_size / 12
+  }
+
+  if (units == "cm") {
+    rh <- ccm(rh)
+  }
+
+  return(rh)
 }
 
 #' @description Replace page number in title and footnote

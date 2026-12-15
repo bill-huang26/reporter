@@ -41,7 +41,9 @@ test_that("get_titles_html function works as expected with font_size.", {
   rpt <- page_setup_html(rpt)
   t14 <- get_titles_html(rpt$titles, 1, rpt)
   expect_equal(length(t14$html), 1)
-  expect_equal(t14$lines, 3)
+  # Two title lines at 14pt (estimated from 12pt row height) plus one blank
+  # row at content row height (0.148 in), converted to lines of content size
+  expect_equal(t14$lines, (2 * 0.1911765 * 14 / 12 + 0.148) / 0.148)
 })
 
 
@@ -95,8 +97,10 @@ test_that("get_footnotes_html function works as expected with font_size.", {
   
   rpt <- page_setup_html(rpt)
   f8 <- rpt$page_template$footnotes
-  
-  expect_equal(f8$lines, 2)
+
+  # One blank row at content row height (0.1911765 in) plus one footnote
+  # line at 8pt (0.127451 in), converted to lines of content size
+  expect_equal(f8$lines, (0.1911765 + 0.127451) / 0.1911765)
   expect_equal(f8$html,
                paste0("<table style=\"width:1in;text-align: left;",
                       "\">\n<tr><td colspan=\"1\">&nbsp;",
@@ -105,7 +109,70 @@ test_that("get_footnotes_html function works as expected with font_size.", {
                       "\">a&nbsp;a&nbsp;a&nbsp;a&nbsp;a&nbsp;a&nbsp;a&nbsp;",
                       "a&nbsp;a</td>\n</tr>\n</table>")
                )
-  
+
+})
+
+test_that("get_rh_html function works as expected.", {
+
+  expect_equal(get_rh_html("Arial", 10), 0.1585366)
+  expect_equal(get_rh_html("Times", 10), 0.17)
+  expect_equal(get_rh_html("Arial", 12), 0.1911765)
+
+  # Font sizes without measured values are estimated from 12pt
+  expect_equal(get_rh_html("Arial", 14), 0.1911765 * 14 / 12)
+
+  # Units in cm
+  expect_equal(get_rh_html("Arial", 12, "cm"), ccm(0.1911765))
+
+})
+
+test_that("get_titles_html converts mixed title blocks to content size.", {
+
+  rpt <- create_report("", output_type = "HTML", font = "Arial",
+                       font_size = 10) %>%
+    titles("Big", font_size = 14, blank_row = "none") %>%
+    titles("Normal", blank_row = "below")
+
+  rpt <- page_setup_html(rpt)
+  t <- get_titles_html(rpt$titles, 6, rpt)
+
+  # Only the block with a different font size is scaled.
+  # Second block: one title line and one blank row at content row height.
+  expect_equal(t$lines, (0.1911765 * 14 / 12 + 2 * 0.1585366) / 0.1585366)
+
+})
+
+test_that("get_footnotes_html converts mixed footnote blocks to content size.", {
+
+  rpt <- create_report("", output_type = "HTML", font = "Arial",
+                       font_size = 10) %>%
+    footnotes("Big", font_size = 12, blank_row = "none") %>%
+    footnotes("Normal", blank_row = "above")
+
+  rpt <- page_setup_html(rpt)
+  f <- get_footnotes_html(rpt$footnotes, 6, rpt)
+
+  # Only the block with a different font size is scaled.
+  # Second block: one blank row and one footnote line at content row height.
+  expect_equal(f$lines, (0.1911765 + 2 * 0.1585366) / 0.1585366)
+
+})
+
+test_that("get_titles_html and get_footnotes_html work with cm units.", {
+
+  rpt <- create_report("", output_type = "HTML", font = "Arial",
+                       font_size = 10, units = "cm") %>%
+    titles("Big", font_size = 14, blank_row = "none") %>%
+    footnotes("Small", font_size = 8, blank_row = "none")
+
+  rpt <- page_setup_html(rpt)
+  t <- get_titles_html(rpt$titles, 15, rpt)
+  f <- get_footnotes_html(rpt$footnotes, 15, rpt)
+
+  # Ratios to the content row height are the same as in inches
+  expect_equal(t$lines, (0.1911765 * 14 / 12) / 0.1585366)
+  expect_equal(f$lines, 0.127451 / 0.1585366)
+
 })
 
 

@@ -529,10 +529,14 @@ get_page_footer_html <- function(rs) {
 #' @import grDevices
 #' @noRd
 get_titles_html <- function(ttllst, content_width, rs, talgn = "center") {
-  
+
   ret <- c()
   cnt <- 0
   border_flag <- FALSE
+
+  # The heights for converting to content font size
+  total_height <- 0
+  title_size_flag <- FALSE
 
   # ta <- "align=\"left\" "
   # if (talgn == "right")
@@ -586,7 +590,18 @@ get_titles_html <- function(ttllst, content_width, rs, talgn = "center") {
       } else {
         ttlfs <- rs$font_size
       }
-      
+
+      # Title lines per each title object for converting to content size later
+      cnt_ttl <- 0
+
+      # Row height of title lines in units of measure
+      if (!is.null(ttls$font_size)) {
+        ttl_rh <- get_rh_html(rs$font, ttls$font_size, rs$units)
+        title_size_flag <- TRUE
+      } else {
+        ttl_rh <- rs$row_height
+      }
+
       if (ttlfs == rs$font_size) {
         # Get customized line height when title font size is the same as content
         if (!is.null(rs$user_line_height)) {
@@ -722,8 +737,9 @@ get_titles_html <- function(ttllst, content_width, rs, talgn = "center") {
 
         # Keep track of lines
         cnt <- cnt + mxlns
-        
-        # A flag to indicate that this block has bottom borders.  
+        cnt_ttl <- cnt_ttl + mxlns
+
+        # A flag to indicate that this block has bottom borders.
         # Used to eliminate border duplication on subsequent blocks.
         if ("bottom" %in% get_outer_borders(ttls$borders))
           border_flag <- TRUE
@@ -734,19 +750,29 @@ get_titles_html <- function(ttllst, content_width, rs, talgn = "center") {
       # Append blank row at bottom
       if (bl != "")
         ret <- append(ret, bl)
-      
+
       ret[length(ret) + 1] <- "</table>"
       dev.off()
-      
+
+      # Sum of total height.
+      # Blank rows have no font size, so they are always counted with
+      # the content row height.
+      total_height <- total_height + cnt_ttl * ttl_rh +
+                        (alcnt + blcnt) * rs$row_height
 
     }
-    
-  }
-  
 
-  
-  res <- list(html = paste0(ret, collapse = ""), 
-              lines = cnt,
+  }
+
+  # Convert the lines with size of content
+  if (title_size_flag) {
+    cnt_content <- total_height / rs$row_height
+  } else {
+    cnt_content <- cnt
+  }
+
+  res <- list(html = paste0(ret, collapse = ""),
+              lines = cnt_content,
               border_flag = border_flag)
   
   return(res)
@@ -761,6 +787,10 @@ get_footnotes_html <- function(ftnlst, content_width, rs, talgn = "center",
   ret <- c()
   cnt <- 0
   exclude_top <- NULL
+
+  # The heights for converting to content font size
+  total_height <- 0
+  footnote_size_flag <- FALSE
   if (ex_brdr)
     exclude_top <- "top"
 
@@ -811,7 +841,18 @@ get_footnotes_html <- function(ftnlst, content_width, rs, talgn = "center",
       } else {
         ftntfs <- rs$font_size
       }
-      
+
+      # Footnote lines per each footnote object for converting to content size later
+      cnt_ft <- 0
+
+      # Row height of footnote lines in units of measure
+      if (!is.null(ftnts$font_size)) {
+        ft_rh <- get_rh_html(rs$font, ftnts$font_size, rs$units)
+        footnote_size_flag <- TRUE
+      } else {
+        ft_rh <- rs$row_height
+      }
+
       if (ftntfs == rs$font_size) {
         # Get customized line height when title font size is the same as content
         if (!is.null(rs$user_line_height)) {
@@ -958,25 +999,37 @@ get_footnotes_html <- function(ftnlst, content_width, rs, talgn = "center",
         
         # Keep track of lines
         cnt <- cnt + mxlns
-        
-        
+        cnt_ft <- cnt_ft + mxlns
+
+
       }
-      
-      
+
+
       if (bl != "")
         ret <- append(ret, bl)
-      
+
       ret[length(ret) + 1] <- "</table>"
       dev.off()
 
+      # Sum of total height.
+      # Blank rows have no font size, so they are always counted with
+      # the content row height.
+      total_height <- total_height + cnt_ft * ft_rh +
+                        (alcnt + blcnt) * rs$row_height
 
     }
 
   }
 
-  
+  # Convert the lines with size of content
+  if (footnote_size_flag) {
+    cnt_content <- total_height / rs$row_height
+  } else {
+    cnt_content <- cnt
+  }
+
   res <- list(html = paste0(ret, collapse = ""),
-              lines = cnt)
+              lines = cnt_content)
   
   return(res)
 }
